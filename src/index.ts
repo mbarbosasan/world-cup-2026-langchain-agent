@@ -3,8 +3,12 @@ import { ChatPromptTemplate } from "@langchain/core/prompts";
 import { MessagesPlaceholder } from "@langchain/core/prompts";
 import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
 import "dotenv/config";
+import { marked } from "marked";
+import TerminalRenderer from "marked-terminal";
 import { createInterface } from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
+
+marked.use({ renderer: new TerminalRenderer() });
 
 const model = new ChatGoogleGenerativeAI({
   model: process.env.GEMINI_MODEL ?? "gemini-2.5-flash",
@@ -22,6 +26,7 @@ const prompt = ChatPromptTemplate.fromMessages([
       "Quando nao houver dados suficientes, diga isso explicitamente e explique quais fatores poderiam mudar a analise.",
       "Nao apresente recomendacoes de aposta, garantias de resultado ou instrucoes para burlar regras.",
       "Se o usuario pedir algo fora do escopo da Copa do Mundo 2026, redirecione educadamente para o tema da demo.",
+      "Seja sucinto: responda em ate 3 bullets ou 1 paragrafo curto, salvo se o usuario pedir detalhes.",
     ].join(" "),
   ],
   new MessagesPlaceholder("history"),
@@ -123,6 +128,10 @@ async function answerQuestion(question: string): Promise<string> {
   return response.text;
 }
 
+function renderMarkdown(markdown: string): string {
+  return marked.parse(markdown, { async: false }).trimEnd();
+}
+
 async function main(): Promise<void> {
   const rl = createInterface({ input, output });
 
@@ -145,7 +154,7 @@ async function main(): Promise<void> {
     }
 
     const answer = await answerQuestion(reviewedQuestion);
-    console.log(`\nAgente: ${answer}\n`);
+    console.log(`\nAgente:\n${renderMarkdown(answer)}\n`);
   }
 }
 
