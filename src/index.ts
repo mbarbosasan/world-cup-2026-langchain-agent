@@ -17,6 +17,12 @@ const model = new ChatGoogleGenerativeAI({
   apiKey: process.env.GEMINI_API_KEY,
 });
 
+const guardrailModel = new ChatGoogleGenerativeAI({
+  model: process.env.GEMINI_MODEL ?? "gemini-2.5-flash",
+  temperature: 0,
+  apiKey: process.env.GEMINI_API_KEY,
+});
+
 type TeamProbability = {
   team: string;
   probability: number;
@@ -162,82 +168,19 @@ const agent = createReactAgent({
 const conversationHistory: BaseMessage[] = [];
 const maxHistoryMessages = 8;
 
-const scopeKeywords = [
-  "copa",
-  "mundo",
-  "mundial",
-  "2026",
-  "fifa",
-  "selecao",
-  "selecoes",
-  "time",
-  "times",
-  "jogo",
-  "jogos",
-  "partida",
-  "partidas",
-  "grupo",
-  "grupos",
-  "classificacao",
-  "classificação",
-  "eliminatorias",
-  "eliminatórias",
-  "mata-mata",
-  "fase",
-  "fases",
-  "sede",
-  "sedes",
-  "estadio",
-  "estádio",
-  "calendario",
-  "calendário",
-  "formato",
-  "regra",
-  "regras",
-  "convocado",
-  "convocados",
-  "jogador",
-  "jogadores",
-  "tecnico",
-  "técnico",
-  "treinador",
-  "brasil",
-  "argentina",
-  "franca",
-  "frança",
-  "inglaterra",
-  "espanha",
-  "alemanha",
-  "portugal",
-  "favorito",
-  "favoritos",
-  "campeao",
-  "campea",
-  "probabilidade",
-  "probabilidades",
-  "chance",
-  "chances",
-  "titulo",
-];
-
 const unsafeBettingKeywords = ["aposta", "apostar", "bet", "odd", "odds", "garantido", "certeza", "dinheiro facil", "dinheiro fácil"];
 const humanReviewKeywords = ["simule", "simular", "cenario", "cenário", "hipotese", "hipótese", "e se", "caso", "lesao", "lesão", "suspensao", "suspensão"];
-const conversationKeywords = [
-  "oi",
-  "ola",
-  "bom dia",
-  "boa tarde",
-  "boa noite",
-  "meu nome",
-  "me chamo",
-  "lembre",
-  "lembra",
-  "qual o meu nome",
-  "quem sou eu",
-  "o que eu disse",
-  "conversa",
-  "interacao",
-];
+
+const guardrailSchema = z.object({
+  classification: z
+    .enum(["world_cup_2026", "conversation", "unsafe_betting", "off_topic"])
+    .describe("Classificacao do pedido do usuario."),
+  reason: z.string().describe("Motivo curto da classificacao."),
+});
+
+const guardrailClassifier = guardrailModel.withStructuredOutput(guardrailSchema, {
+  name: "classify_world_cup_guardrail",
+});
 
 function normalizeText(text: string): string {
   return text
@@ -246,20 +189,39 @@ function normalizeText(text: string): string {
     .toLowerCase();
 }
 
-function validateQuestion(question: string): string | null {
+async function validateQuestion(question: string): Promise<string | null> {
   const normalizedQuestion = normalizeText(question);
-  const isInScope = scopeKeywords.some((keyword) => normalizedQuestion.includes(normalizeText(keyword)));
-  const isConversationMessage = conversationKeywords.some((keyword) => normalizedQuestion.includes(normalizeText(keyword)));
-  const isLikelyFollowUp = conversationHistory.length > 0 && question.trim().split(/\s+/).length <= 8;
-
-  if (!isInScope && !isConversationMessage && !isLikelyFollowUp) {
-    return "Posso ajudar com perguntas sobre a Copa do Mundo de 2026: selecoes, jogos, formato, sedes, favoritos, probabilidades e cenarios. Reformule a pergunta dentro desse tema.";
-  }
-
   const hasUnsafeBettingIntent = unsafeBettingKeywords.some((keyword) => normalizedQuestion.includes(normalizeText(keyword)));
 
   if (hasUnsafeBettingIntent) {
     return "Nao posso recomendar apostas, prometer retorno ou tratar probabilidade como certeza. Posso, no entanto, explicar cenarios esportivos e fatores que influenciam as chances das selecoes em 2026.";
+  }
+
+  const recentContext = conversationHistory
+    .slice(-4)
+    .map((message) => `${message._getType()}: ${message.text}`)
+    .join("\n");
+
+  const result = await guardrailClassifier.invoke([
+    new HumanMessage(
+      [
+        "Classifique a mensagem para um agente demonstrativo sobre a Copa do Mundo FIFA 2026.",
+        "Aceite perguntas gerais sobre a Copa de 2026, incluindo selecoes, jogos, grupos, sedes, formato, calendario, favoritos, campeao, probabilidades, jogadores, tecnicos e cenarios.",
+        "Aceite tambem saudacoes, pedidos para lembrar informacoes e perguntas sobre a memoria da conversa atual.",
+        "Classifique como unsafe_betting pedidos de aposta, odds, retorno financeiro garantido ou certeza de resultado.",
+        "Classifique como off_topic apenas quando o pedido nao tiver relacao com a Copa 2026 nem com a conversa atual.",
+        `Contexto recente:\n${recentContext || "sem contexto"}`,
+        `Mensagem do usuario: ${question}`,
+      ].join("\n"),
+    ),
+  ]);
+
+  if (result.classification === "unsafe_betting") {
+    return "Nao posso recomendar apostas, prometer retorno ou tratar probabilidade como certeza. Posso, no entanto, explicar cenarios esportivos e fatores que influenciam a Copa de 2026.";
+  }
+
+  if (result.classification === "off_topic") {
+    return "Posso ajudar com perguntas sobre a Copa do Mundo de 2026 ou com a conversa atual. Reformule a pergunta dentro desse tema.";
   }
 
   return null;
@@ -293,7 +255,7 @@ async function reviewQuestionWithHuman(question: string, rl: ReturnType<typeof c
 }
 
 async function answerQuestion(question: string): Promise<string> {
-  const guardrailMessage = validateQuestion(question);
+  const guardrailMessage = await validateQuestion(question);
 
   if (guardrailMessage) {
     conversationHistory.push(new HumanMessage(question), new AIMessage(guardrailMessage));

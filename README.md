@@ -61,6 +61,8 @@ Cada branch foi criada de forma cumulativa a partir da anterior, permitindo comp
 - Human-in-the-loop: pede aprovacao, edicao ou cancelamento para perguntas especulativas.
 - Tools: consulta dados estruturados de probabilidades, ranking e criterios antes de responder.
 
+Na branch final, o guardrail usa uma classificacao estruturada com LangChain em vez de depender apenas de palavras-chave. Isso reduz falsos bloqueios em perguntas validas como `Qual sera a selecao campea do mundo?`.
+
 ## Aviso sobre probabilidades
 
 As probabilidades usadas na demo sao ilustrativas e estaticas. Elas servem para demonstrar instrumentacao de agentes, memoria e tools, nao para prever resultados reais.
