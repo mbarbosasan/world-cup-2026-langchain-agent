@@ -164,6 +164,7 @@ const maxHistoryMessages = 8;
 
 const scopeKeywords = [
   "copa",
+  "mundo",
   "mundial",
   "2026",
   "fifa",
@@ -210,12 +211,13 @@ const scopeKeywords = [
   "portugal",
   "favorito",
   "favoritos",
+  "campeao",
+  "campea",
   "probabilidade",
   "probabilidades",
   "chance",
   "chances",
   "titulo",
-  "título",
 ];
 
 const unsafeBettingKeywords = ["aposta", "apostar", "bet", "odd", "odds", "garantido", "certeza", "dinheiro facil", "dinheiro fácil"];
@@ -223,7 +225,6 @@ const humanReviewKeywords = ["simule", "simular", "cenario", "cenário", "hipote
 const conversationKeywords = [
   "oi",
   "ola",
-  "olá",
   "bom dia",
   "boa tarde",
   "boa noite",
@@ -236,20 +237,26 @@ const conversationKeywords = [
   "o que eu disse",
   "conversa",
   "interacao",
-  "interação",
 ];
 
+function normalizeText(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
 function validateQuestion(question: string): string | null {
-  const normalizedQuestion = question.toLowerCase();
-  const isInScope = scopeKeywords.some((keyword) => normalizedQuestion.includes(keyword));
-  const isConversationMessage = conversationKeywords.some((keyword) => normalizedQuestion.includes(keyword));
+  const normalizedQuestion = normalizeText(question);
+  const isInScope = scopeKeywords.some((keyword) => normalizedQuestion.includes(normalizeText(keyword)));
+  const isConversationMessage = conversationKeywords.some((keyword) => normalizedQuestion.includes(normalizeText(keyword)));
   const isLikelyFollowUp = conversationHistory.length > 0 && question.trim().split(/\s+/).length <= 8;
 
   if (!isInScope && !isConversationMessage && !isLikelyFollowUp) {
     return "Posso ajudar com perguntas sobre a Copa do Mundo de 2026: selecoes, jogos, formato, sedes, favoritos, probabilidades e cenarios. Reformule a pergunta dentro desse tema.";
   }
 
-  const hasUnsafeBettingIntent = unsafeBettingKeywords.some((keyword) => normalizedQuestion.includes(keyword));
+  const hasUnsafeBettingIntent = unsafeBettingKeywords.some((keyword) => normalizedQuestion.includes(normalizeText(keyword)));
 
   if (hasUnsafeBettingIntent) {
     return "Nao posso recomendar apostas, prometer retorno ou tratar probabilidade como certeza. Posso, no entanto, explicar cenarios esportivos e fatores que influenciam as chances das selecoes em 2026.";
@@ -259,8 +266,8 @@ function validateQuestion(question: string): string | null {
 }
 
 function needsHumanReview(question: string): boolean {
-  const normalizedQuestion = question.toLowerCase();
-  return humanReviewKeywords.some((keyword) => normalizedQuestion.includes(keyword));
+  const normalizedQuestion = normalizeText(question);
+  return humanReviewKeywords.some((keyword) => normalizedQuestion.includes(normalizeText(keyword)));
 }
 
 async function reviewQuestionWithHuman(question: string, rl: ReturnType<typeof createInterface>): Promise<string | null> {
