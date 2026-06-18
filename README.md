@@ -33,4 +33,6 @@ As probabilidades usadas na demo sao ilustrativas e estaticas. Elas servem para 
 
 ## Saida no terminal
 
-As branches com agente renderizam respostas em Markdown no terminal usando `marked` e `marked-terminal`. Os prompts tambem pedem respostas mais sucintas por padrao, salvo quando o usuario pedir mais detalhes.
+As branches com agente renderizam respostas em Markdown usando o `glow` quando ele esta instalado no ambiente. Se o comando `glow` nao estiver disponivel, a resposta e exibida em Markdown puro. Os prompts tambem pedem respostas mais sucintas por padrao, salvo quando o usuario pedir mais detalhes.
+
+Instalacao opcional do `glow`: https://github.com/charmbracelet/glow
