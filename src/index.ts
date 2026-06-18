@@ -252,15 +252,30 @@ async function answerQuestion(question: string): Promise<string> {
 async function main(): Promise<void> {
   const rl = createInterface({ input, output });
 
-  console.log("Agente Copa 2026 - Step 05: agente com tools");
-  console.log("Pergunte sobre favoritos, probabilidades ou fatores de desempenho. Digite 'exit' para sair.\n");
+  console.log("Agente Copa 2026 - Step 06: demo final");
+  console.log("Pergunte sobre favoritos, probabilidades, criterios ou cenarios da Copa do Mundo 2026.");
+  console.log("Comandos: 'help' mostra exemplos, 'exit' encerra.\n");
 
   while (true) {
     const question = await rl.question("Voce: ");
+    const command = question.trim().toLowerCase();
 
-    if (question.trim().toLowerCase() === "exit") {
+    if (command === "exit") {
       rl.close();
       return;
+    }
+
+    if (command === "help") {
+      console.log("\nExemplos:");
+      console.log("- Quais sao os 5 maiores favoritos da Copa de 2026?");
+      console.log("- Qual a chance do Brasil ser campeao?");
+      console.log("- Explique os criterios dessas probabilidades.");
+      console.log("- E se a Franca tiver uma lesao importante antes do torneio?\n");
+      continue;
+    }
+
+    if (!question.trim()) {
+      continue;
     }
 
     const reviewedQuestion = await reviewQuestionWithHuman(question, rl);
