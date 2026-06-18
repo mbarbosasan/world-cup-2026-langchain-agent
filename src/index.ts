@@ -129,6 +129,8 @@ function validateQuestion(question: string): string | null {
   return null;
 }
 
+const glowCommands = [process.env.GLOW_BIN, "glow", "/snap/bin/glow"].filter((command): command is string => Boolean(command));
+
 async function answerQuestion(question: string): Promise<string> {
   const guardrailMessage = validateQuestion(question);
 
@@ -147,14 +149,16 @@ async function answerQuestion(question: string): Promise<string> {
 }
 
 function renderMarkdown(markdown: string): string {
-  const glow = spawnSync("glow", ["-"], {
-    input: markdown,
-    encoding: "utf8",
-    stdio: ["pipe", "pipe", "ignore"],
-  });
+  for (const command of glowCommands) {
+    const glow = spawnSync(command, ["-"], {
+      input: markdown,
+      encoding: "utf8",
+      stdio: ["pipe", "pipe", "ignore"],
+    });
 
-  if (glow.status === 0 && glow.stdout.trim()) {
-    return glow.stdout.trimEnd();
+    if (glow.status === 0 && glow.stdout.trim()) {
+      return glow.stdout.trimEnd();
+    }
   }
 
   return markdown.trimEnd();
