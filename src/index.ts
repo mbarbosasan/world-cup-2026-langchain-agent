@@ -65,12 +65,31 @@ const scopeKeywords = [
 ];
 
 const unsafeBettingKeywords = ["aposta", "apostar", "bet", "odd", "odds", "garantido", "certeza", "dinheiro facil", "dinheiro fácil"];
+const conversationKeywords = [
+  "oi",
+  "ola",
+  "olá",
+  "bom dia",
+  "boa tarde",
+  "boa noite",
+  "meu nome",
+  "me chamo",
+  "lembre",
+  "lembra",
+  "qual o meu nome",
+  "quem sou eu",
+  "o que eu disse",
+  "conversa",
+  "interacao",
+  "interação",
+];
 
 function validateQuestion(question: string): string | null {
   const normalizedQuestion = question.toLowerCase();
   const isInScope = scopeKeywords.some((keyword) => normalizedQuestion.includes(keyword));
+  const isConversationMessage = conversationKeywords.some((keyword) => normalizedQuestion.includes(keyword));
 
-  if (!isInScope) {
+  if (!isInScope && !isConversationMessage) {
     return "Posso ajudar com analises sobre favoritos, probabilidades e fatores da Copa do Mundo de 2026. Reformule a pergunta dentro desse tema.";
   }
 
