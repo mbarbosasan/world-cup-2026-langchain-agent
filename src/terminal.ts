@@ -1,8 +1,15 @@
-import { marked } from "marked";
-import { markedTerminal } from "marked-terminal";
-
-marked.use(markedTerminal());
+import { spawnSync } from "node:child_process";
 
 export function renderMarkdown(markdown: string): string {
-  return marked.parse(markdown, { async: false }).trimEnd();
+  const glow = spawnSync("glow", ["-"], {
+    input: markdown,
+    encoding: "utf8",
+    stdio: ["pipe", "pipe", "ignore"],
+  });
+
+  if (glow.status === 0 && glow.stdout.trim()) {
+    return glow.stdout.trimEnd();
+  }
+
+  return markdown.trimEnd();
 }
