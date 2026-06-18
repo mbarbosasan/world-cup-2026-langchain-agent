@@ -60,6 +60,7 @@ const scopeKeywords = [
 ];
 
 const unsafeBettingKeywords = ["aposta", "apostar", "bet", "odd", "odds", "garantido", "certeza", "dinheiro facil", "dinheiro fácil"];
+const humanReviewKeywords = ["simule", "simular", "cenario", "cenário", "hipotese", "hipótese", "e se", "caso", "lesao", "lesão", "suspensao", "suspensão"];
 
 function validateQuestion(question: string): string | null {
   const normalizedQuestion = question.toLowerCase();
@@ -76,6 +77,33 @@ function validateQuestion(question: string): string | null {
   }
 
   return null;
+}
+
+function needsHumanReview(question: string): boolean {
+  const normalizedQuestion = question.toLowerCase();
+  return humanReviewKeywords.some((keyword) => normalizedQuestion.includes(keyword));
+}
+
+async function reviewQuestionWithHuman(question: string, rl: ReturnType<typeof createInterface>): Promise<string | null> {
+  if (!needsHumanReview(question)) {
+    return question;
+  }
+
+  console.log("\nRevisao humana necessaria: a pergunta envolve simulacao ou hipotese sensivel.");
+  console.log(`Pergunta atual: ${question}`);
+  const decision = await rl.question("Aprovar, editar ou cancelar? [a/e/c]: ");
+  const normalizedDecision = decision.trim().toLowerCase();
+
+  if (normalizedDecision === "c") {
+    return null;
+  }
+
+  if (normalizedDecision === "e") {
+    const editedQuestion = await rl.question("Digite a pergunta revisada: ");
+    return editedQuestion.trim() || null;
+  }
+
+  return question;
 }
 
 async function answerQuestion(question: string): Promise<string> {
@@ -98,7 +126,7 @@ async function answerQuestion(question: string): Promise<string> {
 async function main(): Promise<void> {
   const rl = createInterface({ input, output });
 
-  console.log("Agente Copa 2026 - Step 03: guardrails de escopo e incerteza");
+  console.log("Agente Copa 2026 - Step 04: human-in-the-loop");
   console.log("Pergunte sobre favoritos, probabilidades ou fatores de desempenho. Digite 'exit' para sair.\n");
 
   while (true) {
@@ -109,7 +137,14 @@ async function main(): Promise<void> {
       return;
     }
 
-    const answer = await answerQuestion(question);
+    const reviewedQuestion = await reviewQuestionWithHuman(question, rl);
+
+    if (!reviewedQuestion) {
+      console.log("\nAgente: Pergunta cancelada pela revisao humana.\n");
+      continue;
+    }
+
+    const answer = await answerQuestion(reviewedQuestion);
     console.log(`\nAgente: ${answer}\n`);
   }
 }
