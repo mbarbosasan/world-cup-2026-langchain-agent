@@ -2,11 +2,11 @@ import { ChatPromptTemplate } from "@langchain/core/prompts";
 import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
 import "dotenv/config";
 import { marked } from "marked";
-import TerminalRenderer from "marked-terminal";
+import { markedTerminal } from "marked-terminal";
 import { createInterface } from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
 
-marked.use({ renderer: new TerminalRenderer() });
+marked.use(markedTerminal());
 
 const model = new ChatGoogleGenerativeAI({
   model: process.env.GEMINI_MODEL ?? "gemini-2.5-flash",
