@@ -46,6 +46,35 @@ const scopeKeywords = [
   "selecoes",
   "time",
   "times",
+  "jogo",
+  "jogos",
+  "partida",
+  "partidas",
+  "grupo",
+  "grupos",
+  "classificacao",
+  "classificação",
+  "eliminatorias",
+  "eliminatórias",
+  "mata-mata",
+  "fase",
+  "fases",
+  "sede",
+  "sedes",
+  "estadio",
+  "estádio",
+  "calendario",
+  "calendário",
+  "formato",
+  "regra",
+  "regras",
+  "convocado",
+  "convocados",
+  "jogador",
+  "jogadores",
+  "tecnico",
+  "técnico",
+  "treinador",
   "brasil",
   "argentina",
   "franca",
@@ -88,9 +117,10 @@ function validateQuestion(question: string): string | null {
   const normalizedQuestion = question.toLowerCase();
   const isInScope = scopeKeywords.some((keyword) => normalizedQuestion.includes(keyword));
   const isConversationMessage = conversationKeywords.some((keyword) => normalizedQuestion.includes(keyword));
+  const isLikelyFollowUp = conversationHistory.length > 0 && question.trim().split(/\s+/).length <= 8;
 
-  if (!isInScope && !isConversationMessage) {
-    return "Posso ajudar com analises sobre favoritos, probabilidades e fatores da Copa do Mundo de 2026. Reformule a pergunta dentro desse tema.";
+  if (!isInScope && !isConversationMessage && !isLikelyFollowUp) {
+    return "Posso ajudar com perguntas sobre a Copa do Mundo de 2026: selecoes, jogos, formato, sedes, favoritos, probabilidades e cenarios. Reformule a pergunta dentro desse tema.";
   }
 
   const hasUnsafeBettingIntent = unsafeBettingKeywords.some((keyword) => normalizedQuestion.includes(keyword));
