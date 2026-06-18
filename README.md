@@ -39,9 +39,7 @@ Dentro da CLI final, digite `help` para ver exemplos de perguntas.
 
 ## Saida no terminal
 
-A CLI renderiza Markdown com o `glow` quando ele esta instalado no ambiente. Se o comando `glow` nao estiver disponivel, a resposta e exibida em Markdown puro. O prompt tambem pede respostas mais sucintas por padrao: ate 3 bullets ou 1 paragrafo curto, salvo quando o usuario pedir mais detalhes.
-
-Instalacao opcional do `glow`: https://github.com/charmbracelet/glow
+A CLI exibe o Markdown gerado pelo modelo diretamente no terminal. O prompt tambem pede respostas mais sucintas por padrao: ate 3 bullets ou 1 paragrafo curto, salvo quando o usuario pedir mais detalhes.
 
 ## Branches da demonstracao
 
