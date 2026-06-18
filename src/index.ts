@@ -20,6 +20,8 @@ const prompt = ChatPromptTemplate.fromMessages([
       "Seu objetivo e explicar, em portugues do Brasil, probabilidades de titulo de forma didatica.",
       "Sempre deixe claro que as probabilidades sao estimativas e nao certezas.",
       "Quando nao houver dados suficientes, diga isso explicitamente e explique quais fatores poderiam mudar a analise.",
+      "Nao apresente recomendacoes de aposta, garantias de resultado ou instrucoes para burlar regras.",
+      "Se o usuario pedir algo fora do escopo da Copa do Mundo 2026, redirecione educadamente para o tema da demo.",
     ].join(" "),
   ],
   new MessagesPlaceholder("history"),
@@ -30,7 +32,60 @@ const chain = prompt.pipe(model);
 const conversationHistory: BaseMessage[] = [];
 const maxHistoryMessages = 8;
 
+const scopeKeywords = [
+  "copa",
+  "mundial",
+  "2026",
+  "fifa",
+  "selecao",
+  "selecoes",
+  "time",
+  "times",
+  "brasil",
+  "argentina",
+  "franca",
+  "frança",
+  "inglaterra",
+  "espanha",
+  "alemanha",
+  "portugal",
+  "favorito",
+  "favoritos",
+  "probabilidade",
+  "probabilidades",
+  "chance",
+  "chances",
+  "titulo",
+  "título",
+];
+
+const unsafeBettingKeywords = ["aposta", "apostar", "bet", "odd", "odds", "garantido", "certeza", "dinheiro facil", "dinheiro fácil"];
+
+function validateQuestion(question: string): string | null {
+  const normalizedQuestion = question.toLowerCase();
+  const isInScope = scopeKeywords.some((keyword) => normalizedQuestion.includes(keyword));
+
+  if (!isInScope) {
+    return "Posso ajudar com analises sobre favoritos, probabilidades e fatores da Copa do Mundo de 2026. Reformule a pergunta dentro desse tema.";
+  }
+
+  const hasUnsafeBettingIntent = unsafeBettingKeywords.some((keyword) => normalizedQuestion.includes(keyword));
+
+  if (hasUnsafeBettingIntent) {
+    return "Nao posso recomendar apostas, prometer retorno ou tratar probabilidade como certeza. Posso, no entanto, explicar cenarios esportivos e fatores que influenciam as chances das selecoes em 2026.";
+  }
+
+  return null;
+}
+
 async function answerQuestion(question: string): Promise<string> {
+  const guardrailMessage = validateQuestion(question);
+
+  if (guardrailMessage) {
+    conversationHistory.push(new HumanMessage(question), new AIMessage(guardrailMessage));
+    return guardrailMessage;
+  }
+
   const response = await chain.invoke({
     question,
     history: conversationHistory.slice(-maxHistoryMessages),
@@ -43,7 +98,7 @@ async function answerQuestion(question: string): Promise<string> {
 async function main(): Promise<void> {
   const rl = createInterface({ input, output });
 
-  console.log("Agente Copa 2026 - Step 02: memoria curta em sessao");
+  console.log("Agente Copa 2026 - Step 03: guardrails de escopo e incerteza");
   console.log("Pergunte sobre favoritos, probabilidades ou fatores de desempenho. Digite 'exit' para sair.\n");
 
   while (true) {
