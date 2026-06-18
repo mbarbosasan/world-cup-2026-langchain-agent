@@ -30,3 +30,7 @@ Digite `exit` para encerrar a conversa.
 ## Aviso sobre probabilidades
 
 As probabilidades usadas na demo sao ilustrativas e estaticas. Elas servem para demonstrar instrumentacao de agentes, memoria e tools, nao para prever resultados reais.
+
+## Saida no terminal
+
+As branches com agente renderizam respostas em Markdown no terminal usando `marked` e `marked-terminal`. Os prompts tambem pedem respostas mais sucintas por padrao, salvo quando o usuario pedir mais detalhes.
