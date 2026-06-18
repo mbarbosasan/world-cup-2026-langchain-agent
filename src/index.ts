@@ -3,13 +3,10 @@ import { tool } from "@langchain/core/tools";
 import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
 import { createReactAgent } from "@langchain/langgraph/prebuilt";
 import "dotenv/config";
-import { marked } from "marked";
-import { markedTerminal } from "marked-terminal";
+import { spawnSync } from "node:child_process";
 import { createInterface } from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
 import { z } from "zod";
-
-marked.use(markedTerminal());
 
 const model = new ChatGoogleGenerativeAI({
   model: process.env.GEMINI_MODEL ?? "gemini-2.5-flash",
@@ -304,7 +301,17 @@ async function answerQuestion(question: string): Promise<string> {
 }
 
 function renderMarkdown(markdown: string): string {
-  return marked.parse(markdown, { async: false }).trimEnd();
+  const glow = spawnSync("glow", ["-"], {
+    input: markdown,
+    encoding: "utf8",
+    stdio: ["pipe", "pipe", "ignore"],
+  });
+
+  if (glow.status === 0 && glow.stdout.trim()) {
+    return glow.stdout.trimEnd();
+  }
+
+  return markdown.trimEnd();
 }
 
 async function main(): Promise<void> {
