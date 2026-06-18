@@ -22,8 +22,10 @@ Digite `exit` para encerrar a conversa.
 - `main`: scaffold inicial do projeto.
 - `step-01-system-prompt`: agente simples com system prompt especializado na Copa de 2026.
 - `step-02-memory`: adiciona memoria curta para lembrar interacoes anteriores.
-- `step-03-tools`: adiciona tools para consultar probabilidades, ranking e criterios.
-- `step-04-final-agent`: consolida a demo com CLI mais clara e documentacao final.
+- `step-03-guardrails`: adiciona guardrails para escopo, incerteza e pedidos fora da demo.
+- `step-04-human-in-the-loop`: adiciona confirmacao humana para cenarios sensiveis ou especulativos.
+- `step-05-tools`: adiciona tools para consultar probabilidades, ranking e criterios.
+- `step-06-final-agent`: consolida a demo com CLI mais clara e documentacao final.
 
 ## Aviso sobre probabilidades
 
