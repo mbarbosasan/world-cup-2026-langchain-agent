@@ -1,4 +1,6 @@
+import { AIMessage, BaseMessage, HumanMessage } from "@langchain/core/messages";
 import { ChatPromptTemplate } from "@langchain/core/prompts";
+import { MessagesPlaceholder } from "@langchain/core/prompts";
 import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
 import "dotenv/config";
 import { createInterface } from "node:readline/promises";
@@ -20,20 +22,28 @@ const prompt = ChatPromptTemplate.fromMessages([
       "Quando nao houver dados suficientes, diga isso explicitamente e explique quais fatores poderiam mudar a analise.",
     ].join(" "),
   ],
+  new MessagesPlaceholder("history"),
   ["human", "{question}"],
 ]);
 
 const chain = prompt.pipe(model);
+const conversationHistory: BaseMessage[] = [];
+const maxHistoryMessages = 8;
 
 async function answerQuestion(question: string): Promise<string> {
-  const response = await chain.invoke({ question });
+  const response = await chain.invoke({
+    question,
+    history: conversationHistory.slice(-maxHistoryMessages),
+  });
+
+  conversationHistory.push(new HumanMessage(question), new AIMessage(response.text));
   return response.text;
 }
 
 async function main(): Promise<void> {
   const rl = createInterface({ input, output });
 
-  console.log("Agente Copa 2026 - Step 01: system prompt simples");
+  console.log("Agente Copa 2026 - Step 02: memoria curta em sessao");
   console.log("Pergunte sobre favoritos, probabilidades ou fatores de desempenho. Digite 'exit' para sair.\n");
 
   while (true) {
